@@ -137,4 +137,131 @@ describe('AuthStrategy token refresh and credential replacement', () => {
 		expect(result.isSuccess()).toBe(false);
 		expect(store.refreshToken).toBe('refresh-org-a');
 	});
+
+	/**
+	 * The timer window holds the same refresh token as the Gauzy window, and the API replaces it at each refresh: the
+	 * windows refresh one at a time through the main process, and a window takes over the pair another one got.
+	 */
+	describe('in the desktop app', () => {
+		const newer = () => ({ token: jwt('org-a-2'), refreshToken: 'refresh-org-a-2' });
+
+		let listeners: Record<string, () => void>;
+		let ipcRenderer: { on: jest.Mock; invoke: jest.Mock };
+
+		/** The main process answers BEFORE_REFRESH with `turn`, or `retry` when asked after a failed refresh. */
+		const mainAnswers = (turn: unknown, retry: unknown = { tokens: null, refresh: false }, kept: unknown = null) =>
+			ipcRenderer.invoke.mockImplementation(async (channel: string, request: { onlyIfNewer?: boolean }) => {
+				switch (channel) {
+					case 'AUTH_TOKENS_BEFORE_REFRESH':
+						return request?.onlyIfNewer ? retry : turn;
+					case 'AUTH_TOKENS_NEWER':
+						return kept;
+					default:
+						return undefined;
+				}
+			});
+
+		beforeEach(() => {
+			listeners = {};
+			ipcRenderer = {
+				on: jest.fn((channel: string, listener: () => void) => (listeners[channel] = listener)),
+				invoke: jest.fn()
+			};
+			strategy = new AuthStrategy(authService as any, store as any, { isElectron: true, ipcRenderer } as any);
+		});
+
+		it('takes over the pair the Gauzy window refreshed to as soon as the main process says it changed', async () => {
+			const pair = newer();
+			mainAnswers(null, null, pair);
+
+			listeners['AUTH_TOKENS_CHANGED']();
+			await flush();
+
+			expect(ipcRenderer.invoke).toHaveBeenCalledWith('AUTH_TOKENS_NEWER', { refreshToken: 'refresh-org-a' });
+			expect(store.token).toBe(pair.token);
+			expect(store.refreshToken).toBe('refresh-org-a-2');
+			expect(store.tokenExpiresAt).toEqual(expect.any(Number));
+			expect(authService.refreshToken).not.toHaveBeenCalled();
+		});
+
+		it('keeps its pair when the main process hands over something that is not a token', async () => {
+			mainAnswers(null, null, { token: 'not-a-jwt', refreshToken: 'refresh-x' });
+
+			await expect(strategy.adoptNewerDesktopTokens()).resolves.toBe(false);
+			expect(store.refreshToken).toBe('refresh-org-a');
+		});
+
+		it('takes over the pair another window refreshed to, without refreshing', async () => {
+			const pair = newer();
+			mainAnswers({ tokens: pair, refresh: false });
+
+			const result: NbAuthResult = await firstValueFrom(strategy.refreshToken());
+
+			expect(result.isSuccess()).toBe(true);
+			expect(authService.refreshToken).not.toHaveBeenCalled();
+			expect(store.token).toBe(pair.token);
+			expect(store.refreshToken).toBe('refresh-org-a-2');
+		});
+
+		it('refreshes in its turn and tells the main process the pair it got', async () => {
+			mainAnswers({ tokens: null, refresh: true });
+			const answer = refreshed('org-a-3');
+			authService.refreshToken.mockReturnValue(of(answer));
+
+			const result: NbAuthResult = await firstValueFrom(strategy.refreshToken());
+
+			expect(result.isSuccess()).toBe(true);
+			expect(authService.refreshToken).toHaveBeenCalledWith('refresh-org-a');
+			expect(ipcRenderer.invoke).toHaveBeenCalledWith('AUTH_TOKENS_AFTER_REFRESH', {
+				token: answer.token,
+				refreshToken: 'refresh-org-a-3'
+			});
+			expect(store.refreshToken).toBe('refresh-org-a-3');
+		});
+
+		it('asks the main process before reporting a refused refresh, and takes over the newer pair', async () => {
+			const pair = newer();
+			mainAnswers({ tokens: null, refresh: true }, { tokens: pair, refresh: false });
+			authService.refreshToken.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+
+			const result: NbAuthResult = await firstValueFrom(strategy.refreshToken());
+
+			expect(result.isSuccess()).toBe(true);
+			expect(store.refreshToken).toBe('refresh-org-a-2');
+			expect(ipcRenderer.invoke).toHaveBeenCalledWith('AUTH_TOKENS_BEFORE_REFRESH', {
+				refreshToken: 'refresh-org-a',
+				onlyIfNewer: true
+			});
+		});
+
+		it('reports a refused refresh as before when the main process has no newer pair', async () => {
+			mainAnswers({ tokens: null, refresh: true });
+			authService.refreshToken.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+
+			const result: NbAuthResult = await firstValueFrom(strategy.refreshToken());
+
+			expect(result.isSuccess()).toBe(false);
+			expect(store.refreshToken).toBe('refresh-org-a');
+		});
+
+		it('refreshes as before when the main process does not take part', async () => {
+			ipcRenderer.invoke.mockRejectedValue(new Error("No handler registered for 'AUTH_TOKENS_BEFORE_REFRESH'"));
+			authService.refreshToken.mockReturnValue(of(refreshed('org-a-3')));
+
+			const result: NbAuthResult = await firstValueFrom(strategy.refreshToken());
+
+			expect(result.isSuccess()).toBe(true);
+			expect(store.refreshToken).toBe('refresh-org-a-3');
+		});
+
+		it('asks nothing outside the desktop app', async () => {
+			strategy = new AuthStrategy(authService as any, store as any, { isElectron: false, ipcRenderer } as any);
+			authService.refreshToken.mockReturnValue(of(refreshed('org-a-3')));
+
+			await firstValueFrom(strategy.refreshToken());
+
+			expect(ipcRenderer.on).toHaveBeenCalledTimes(1); // the desktop strategy built in beforeEach only
+			expect(ipcRenderer.invoke).not.toHaveBeenCalled();
+		});
+	});
 });
