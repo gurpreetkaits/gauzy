@@ -1384,6 +1384,66 @@
 				"TYPE": "סוג",
 				"TASK": "משימה",
 				"PRINTED_ON": "הודפס ב-{{ date }}"
+			},
+			"EXPAND_ALL": "הרחב הכול",
+			"COLLAPSE_ALL": "כווץ הכול",
+			"OVER_LIMIT_ONLY": "רק מעל המגבלה",
+			"GROUP_SUMMARY": "{{ spent }} מתוך {{ limit }}",
+			"OVER_LIMIT_COUNT": "{{ count }} מעל המגבלה",
+			"NO_ONE_OVER_LIMIT": "אף אחד לא חרג מהמגבלה בתקופה זו."
+		},
+		"PROJECT_BUDGET": {
+			"DETAILS": {
+				"TITLE": "פרטי תקציב הפרויקט",
+				"VIEW": "הצג פרטים",
+				"PREVIOUS_PROJECT": "הפרויקט הקודם",
+				"NEXT_PROJECT": "הפרויקט הבא",
+				"NO_BUDGET": "לא הוגדר תקציב",
+				"BUDGET_HOURS": "תקציב שעות",
+				"BUDGET_COST": "תקציב עלות",
+				"TIME_LOGGED": "{{ duration }} נרשמו",
+				"OVER_BUDGET": "חריגה מהתקציב",
+				"OVER_BUDGET_NOTE": "מעל התקציב ב-{{ over }} ({{ percent }}% מהתקציב)",
+				"USED": "ניצול התקציב",
+				"MEMBERS": "חברים",
+				"BY_MEMBER": "לפי חבר",
+				"COST_NOTE": "לפי התעריף השמור בכל רישום (תעריף החיוב של החבר לרישום שאינו שומר תעריף); כשתעריף זה לא מוגדר, לפי תעריף ברירת המחדל של הארגון",
+				"COSTS_UNAVAILABLE": "העלויות אינן מוצגות: לא ניתן היה לקרוא את תעריף החיוב של חבר אחד לפחות. הפירוט מציג זמן במקומן.",
+				"LISTED_LESS_THAN_SPENT": "הרישומים המוצגים כאן מסתכמים ב-{{ listed }}, פחות מ-{{ spent }} שדוח התקציב סופר כנוצל.",
+				"COST": "עלות",
+				"BY_WEEK": "לפי שבוע",
+				"BY_MONTH": "לפי חודש",
+				"NO_TIME": "לא נרשם זמן בפרויקט זה בתקופה זו.",
+				"OPEN_PROJECT": "פתח פרויקט"
+			},
+			"FILTERS": {
+				"SEARCH": "חיפוש פרויקטים",
+				"BUDGET_TYPE": "סוג תקציב",
+				"ALL_TYPES": "כל סוגי התקציב",
+				"ANY_USAGE": "כל ניצול תקציב",
+				"NEAR_LIMIT": "נוצלו {{ percent }}%–100%",
+				"UNDER_LIMIT": "נוצלו פחות מ-{{ percent }}%",
+				"MEMBER": "חבר",
+				"ALL_MEMBERS": "כל החברים",
+				"CLEAR": "נקה מסננים",
+				"NO_MATCH": "אין פרויקטים התואמים למסננים אלה.",
+				"MEMBERS_LOADING": "טוען את החברים…",
+				"MEMBERS_FAILED": "לא ניתן היה לטעון את החברים."
+			}
+		},
+		"TIME_ACTIVITY": {
+			"DETAILS": {
+				"TITLE": "פרטי זמן ופעילות"
+			},
+			"CHART": {
+				"TITLE": "זמן לפי יום",
+				"BUSIEST_DAY": "היום העמוס ביותר",
+				"DAYS_WORKED": "ימי עבודה",
+				"DAYS_OVER": "ימים מעל {{ hours }} ש׳",
+				"TOTAL": "סה״כ",
+				"VIEW": "תצוגת תרשים",
+				"VIEW_COLUMNS": "עמודות",
+				"VIEW_LINES": "קווים"
 			}
 		},
 		"MANUAL_TIME": {
