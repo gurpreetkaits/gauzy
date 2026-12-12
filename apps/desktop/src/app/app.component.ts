@@ -2,6 +2,7 @@ import { AfterViewInit, Component, NgZone, OnInit, ChangeDetectionStrategy } fro
 import { RouterOutlet } from '@angular/router';
 import {
 	ActivityWatchElectronService,
+	AuthStrategy,
 	ElectronService,
 	LanguageElectronService,
 	Store,
@@ -26,7 +27,8 @@ export class AppComponent implements OnInit, AfterViewInit {
 		private _store: Store,
 		readonly activityWatchElectronService: ActivityWatchElectronService,
 		private readonly languageElectronService: LanguageElectronService,
-		private readonly tokenRefreshService: TokenRefreshService
+		private readonly tokenRefreshService: TokenRefreshService,
+		private readonly authStrategy: AuthStrategy
 	) {
 		this._isInitialized = false;
 		activityWatchElectronService.setupActivitiesCollection();
@@ -50,6 +52,11 @@ export class AppComponent implements OnInit, AfterViewInit {
 					// cannot refresh the access token and signs the user out once it expires.
 					if (arg.refreshToken) {
 						this._store.refreshToken = arg.refreshToken;
+					}
+					// The expiry of the access token handed over, so the refresh runs before it expires: without it the
+					// refresh service reads no expiry, and nothing refreshes until a request is refused.
+					if (arg.token) {
+						this.authStrategy.setTokenExpiry(arg.token);
 					}
 					this._store.organizationId = arg.organizationId;
 					this._store.tenantId = arg.tenantId;
