@@ -110,6 +110,53 @@ export enum DesktopSoundSettingsChannel {
 	GET = 'GET_SOUND_SETTINGS'
 }
 
+/**
+ * IPC channels that keep the token pair of one sign-in the same in every window of a desktop app.
+ *
+ * The Gauzy window hands its sign-in to the timer window, so both hold the same refresh token, and the API replaces a
+ * refresh token each time it is used: the window that did not refresh would hold one the API refuses. So a window
+ * refreshes only in its turn, tells the main process the pair it got, and the main process keeps it (in the auth store
+ * it already keeps the sign-in in) and tells the other windows, which take it over.
+ */
+export enum DesktopAuthTokenChannel {
+	/**
+	 * `invoke`, before a refresh, with an {@link IDesktopAuthTokenRequest}. Waits while another window refreshes, then
+	 * answers with an {@link IDesktopAuthTokenTurn}.
+	 */
+	BEFORE_REFRESH = 'AUTH_TOKENS_BEFORE_REFRESH',
+	/** `invoke`, after the refresh of a turn: with the new {@link IDesktopAuthTokens}, or with nothing when it failed. */
+	AFTER_REFRESH = 'AUTH_TOKENS_AFTER_REFRESH',
+	/** `invoke` with an {@link IDesktopAuthTokenRequest}: answers with a newer pair of the same session, or `null`. */
+	NEWER = 'AUTH_TOKENS_NEWER',
+	/** Sent by the main process when the pair changed, with no token: a window asks {@link NEWER} for it. */
+	CHANGED = 'AUTH_TOKENS_CHANGED'
+}
+
+/** An access token and the refresh token issued with it. */
+export interface IDesktopAuthTokens {
+	token: string;
+	refreshToken: string;
+}
+
+/** What a window sends with {@link DesktopAuthTokenChannel.BEFORE_REFRESH} and {@link DesktopAuthTokenChannel.NEWER}. */
+export interface IDesktopAuthTokenRequest {
+	/** The refresh token the window holds. */
+	refreshToken: string;
+	/** Only a newer pair is wanted: when there is none, the answer gives no turn (asked after a failed refresh). */
+	onlyIfNewer?: boolean;
+}
+
+/** The answer to {@link DesktopAuthTokenChannel.BEFORE_REFRESH}. */
+export interface IDesktopAuthTokenTurn {
+	/** A newer pair of the same session than the one the window holds: the window takes it over. */
+	tokens: IDesktopAuthTokens | null;
+	/**
+	 * Whether the window refreshes now, with the refresh token of `tokens` when given, else with its own. It holds the
+	 * turn until it sends {@link DesktopAuthTokenChannel.AFTER_REFRESH}; another window asking meanwhile waits.
+	 */
+	refresh: boolean;
+}
+
 export type TLogLevel = 'info' | 'warn' | 'error' | 'all';
 export type TServiceName = 'timer' | 'screenshot' | 'timeslot' | 'all';
 export type TSyncStatus = 'pending' | 'success' | 'failure' | 'all';
